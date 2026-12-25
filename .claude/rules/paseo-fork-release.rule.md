@@ -20,7 +20,7 @@ alwaysApply: true
 - workflow 从发布提交可达的最高 upstream `vX.Y.Z` 或 prerelease tag 解析基础版本；该提交的 root `package.json` 版本更高时，仅在对应 upstream `v<version>` tag 存在时采用该版本（不要求 tag 可达），缺 tag 仍失败。不为获得 tag 祖先关系合并上游 release 分支；root 版本必须与解析后的基础版本一致（paseo#56）。
 - upstream 基础版本使用 `vX.Y.Z-fork.N`，`N` 从 `0` 开始；同一 commit 重试复用已有 fork tag，其他 fork commit 使用该基础版本的最大后缀加一。
 - 每次发布（稳定版与 prerelease 一样）在两个精确 tag 都推送并核对 revision 后，把两个镜像的 `latest` 移到该 tag。`latest` 是部署通道：homelab 的 `paseo` Stack 只跑 `latest`，部署方仓库不写版本号。
-- 共享 `image` workflow 在发布末尾创建目标 Stack `paseo` 的 GitHub Deployment；之后 `fork-docker.yml` 才创建并推送 fork tag，并确认公开 origin 的 `/_paseo/version.json` 报告本次发布的 commit。失败时不留下 release tag。已发布提交的 dispatch、定时 run、PR 和 sync 构建调用不创建 Deployment；重新部署靠重投原 Deployment 的 webhook delivery。部署 hook、Procedure 与只部署 App 服务的范围由 `homelab-apps` 维护；本源码仓库不持有 Komodo 凭据，细节见 `fork-features/README.md`。
+- 共享 `image` workflow 在发布末尾创建目标 Stack `paseo` 的 GitHub Deployment；之后 `fork-docker.yml` 才创建并推送 fork tag，并确认公开 origin 的 `/_paseo/version.json` 报告本次发布的 commit。失败时不留下 release tag。已发布提交的 dispatch、定时 run、PR 和 sync 构建调用不创建 Deployment；重新部署靠重投原 Deployment 的 webhook delivery。部署 hook 与部署整个 Stack 的 Procedure 由 `mouriya-devops/komodo-apps` 维护；本源码仓库不持有 Komodo 凭据，细节见 `fork-features/README.md`。
 - 推送 ghcr 只用 workflow 的 `GITHUB_TOKEN`（`packages: write`），不使用任何长期 registry 凭据。
 - 不运行上游的 npm、Desktop、Android、EAS、Nix、网站或 relay release 命令；Docker 之外的 Actions 已移除。
 

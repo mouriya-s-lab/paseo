@@ -77,19 +77,18 @@ fork uses `v*-fork.N`.
 
 ### Deployment
 
-The homelab Komodo Stack `paseo`, declared in `mouriya-s-lab/homelab-apps`
+The homelab Komodo Stack `paseo`, declared in `mouriya-devops/komodo-apps`
 `stacks/paseo/compose.yaml`, runs both images as `latest`. That repository
 holds no version, so a release reaches the App without a commit there.
 
 A publication ends with a GitHub Deployment for environment `paseo` at the
 published commit, created by the shared `image` workflow with the run's
 `GITHUB_TOKEN` (`deployments: write`). Each Deployment asks the `deploy-paseo`
-Procedure in `mouriya-s-lab/homelab-apps`
-to execute `DeployStack` for service `paseo`. That Stack uses `--force-recreate`
-because single-file bind mounts need recreation to rebind (see the
-[homelab-apps README](https://github.com/mouriya-s-lab/homelab-apps/blob/main/README.md)).
-The App container is recreated even when its image is unchanged; the other
-services in the Stack are not touched.
+Procedure in `mouriya-devops/komodo-apps`
+to execute `DeployStack` for the whole Swarm Stack `paseo` (see
+[Source image releases](https://github.com/mouriya-devops/komodo-apps/blob/main/README.md#source-image-releases)).
+Swarm resolves each `latest` tag to its current digest and replaces only the
+services whose image or spec changed.
 
 After tagging, the `tag` job waits for
 `https://paseo.237575.xyz/_paseo/version.json` to report the published commit.
@@ -147,10 +146,9 @@ upstream, so daemons need no CORS entry for the web origin. The manifest has no
 password field: a daemon behind the web image must accept unauthenticated
 connections from the proxy.
 
-The deployment owns the inventory. `mouriya-s-lab/homelab-apps`
-`stacks/paseo/compose.yaml` declares it inline as a Compose `configs` entry
-mounted at `/etc/paseo/daemons.json`. Changing the inventory needs a new
-container, not a new image: Compose does not detect a changed `configs.content`,
-so recreate explicitly (`docker compose up -d --force-recreate paseo`; the Komodo
-Stack passes `--force-recreate`). Browsers pick up the change on their next
-load.
+The deployment owns the inventory. `mouriya-devops/komodo-apps` keeps it in
+`stacks/paseo/daemons.json`, and `stacks/paseo/compose.yaml` mounts that file as
+a Swarm config at `/etc/paseo/daemons.json`. The config's name ends in a hash of
+the file, so a changed inventory needs the new name in `compose.yaml` as well.
+Deploying the Stack then replaces the web container; no new image is needed.
+Browsers pick up the change on their next load.
